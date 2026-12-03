@@ -110,6 +110,8 @@ export function NotesApp() {
           <SyncMenu
             status={sync.status}
             email={sync.email}
+            notice={sync.linkError}
+            onDismissNotice={sync.dismissLinkError}
             onSignIn={sync.signIn}
             onSignOut={sync.signOut}
             onSyncNow={sync.syncNow}
