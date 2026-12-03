@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { onLocalChange } from "@/lib/db";
-import { authRedirectUrl, getSupabase, syncEnabled } from "@/lib/supabase";
+import {
+  authRedirectUrl,
+  getSupabase,
+  signInErrorMessage,
+  syncEnabled,
+  takeLinkError,
+} from "@/lib/supabase";
 import { resetSyncState, syncNow } from "@/lib/sync";
 import type { Note, SyncStatus } from "@/lib/types";
 
@@ -16,6 +22,8 @@ const PUSH_DELAY_MS = 2_000;
 export function useSync(onApplied: (notes: Note[]) => void) {
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<SyncStatus>(syncEnabled ? "signed-out" : "off");
+  // Problem with an opened magic link (expired, already used), shown in SyncMenu.
+  const [linkError, setLinkError] = useState<string | null>(null);
   const userId = session?.user.id ?? null;
 
   const onAppliedRef = useRef(onApplied);
@@ -44,13 +52,20 @@ export function useSync(onApplied: (notes: Note[]) => void) {
 
   // Session: restore on load, follow sign-in / sign-out (also from the magic link).
   useEffect(() => {
+    if (!syncEnabled) return;
+    // Read before the client starts: it would leave the error hash in the URL.
+    const fromLink = takeLinkError();
+    const show = fromLink ? setTimeout(() => setLinkError(fromLink), 0) : undefined;
     const supabase = getSupabase();
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       if (!s) setStatus("signed-out");
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      clearTimeout(show);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   // Triggers: sign-in, focus, back online, and shortly after local edits.
@@ -83,12 +98,14 @@ export function useSync(onApplied: (notes: Note[]) => void) {
 
   const signIn = useCallback(async (email: string) => {
     const supabase = getSupabase();
-    if (!supabase) return { error: "off" as const };
+    if (!supabase) return { error: "ระบบซิงค์ยังไม่พร้อม ลองใหม่อีกครั้ง" };
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: authRedirectUrl() },
     });
-    return { error: error?.message ?? null };
+    if (!error) return { error: null };
+    console.error(`sign-in failed: [${error.status ?? "?"} ${error.code ?? "?"}] ${error.message}`);
+    return { error: signInErrorMessage(error) };
   }, []);
 
   const signOut = useCallback(async () => {
@@ -99,5 +116,15 @@ export function useSync(onApplied: (notes: Note[]) => void) {
     resetSyncState();
   }, []);
 
-  return { status, email: session?.user.email ?? null, signIn, signOut, syncNow: run };
+  const dismissLinkError = useCallback(() => setLinkError(null), []);
+
+  return {
+    status,
+    email: session?.user.email ?? null,
+    linkError,
+    dismissLinkError,
+    signIn,
+    signOut,
+    syncNow: run,
+  };
 }

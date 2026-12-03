@@ -24,13 +24,29 @@ const DOT: Record<SyncStatus, string> = {
 interface Props {
   status: SyncStatus;
   email: string | null;
+  /** Problem from an opened sign-in link; opens the menu until dismissed. */
+  notice: string | null;
+  onDismissNotice: () => void;
   onSignIn: (email: string) => Promise<{ error: string | null }>;
   onSignOut: () => void;
   onSyncNow: () => void;
 }
 
-export function SyncMenu({ status, email, onSignIn, onSignOut, onSyncNow }: Props) {
-  const [open, setOpen] = useState(false);
+export function SyncMenu({
+  status,
+  email,
+  notice,
+  onDismissNotice,
+  onSignIn,
+  onSignOut,
+  onSyncNow,
+}: Props) {
+  const [openState, setOpenState] = useState(false);
+  const open = openState || notice !== null;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    if (!next) onDismissNotice();
+  };
   const [input, setInput] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,11 +56,13 @@ export function SyncMenu({ status, email, onSignIn, onSignOut, onSyncNow }: Prop
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (ref.current?.contains(e.target as Node)) return;
+      setOpenState(false);
+      onDismissNotice();
     };
     document.addEventListener("pointerdown", close);
     return () => document.removeEventListener("pointerdown", close);
-  }, [open]);
+  }, [open, onDismissNotice]);
 
   if (status === "off") return null;
 
@@ -52,9 +70,10 @@ export function SyncMenu({ status, email, onSignIn, onSignOut, onSyncNow }: Prop
     e.preventDefault();
     setBusy(true);
     setError(null);
+    onDismissNotice();
     const { error } = await onSignIn(input.trim());
     setBusy(false);
-    if (error) setError("ส่งลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง");
+    if (error) setError(error);
     else setSent(true);
   };
 
@@ -62,7 +81,7 @@ export function SyncMenu({ status, email, onSignIn, onSignOut, onSyncNow }: Prop
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(!open)}
         className="btn flex min-h-10 items-center gap-2 px-2 text-xs text-muted"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -77,6 +96,11 @@ export function SyncMenu({ status, email, onSignIn, onSignOut, onSyncNow }: Prop
           aria-label="ซิงค์"
           className="absolute bottom-full left-0 z-30 mb-1 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-4 text-sm shadow-lg"
         >
+          {notice && (
+            <p role="alert" className="mb-3 text-xs text-danger">
+              {notice}
+            </p>
+          )}
           {email ? (
             <div className="flex flex-col gap-3">
               <div>

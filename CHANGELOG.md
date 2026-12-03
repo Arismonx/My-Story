@@ -10,6 +10,9 @@ Add every user-visible change under `## [Unreleased]`. Reference the issue when 
 
 ## [Unreleased]
 
+### Fixed
+- Sync sign-in no longer fails when the configured Supabase URL or key has stray whitespace, and a failed sign-in now says why in Thai (connection, too many requests, setup problem, invalid email). Opening an expired or already-used sign-in link now shows "ลิงก์หมดอายุหรือถูกใช้ไปแล้ว ขอลิงก์ใหม่" and cleans the link out of the address bar (#5)
+
 ## [0.6.0] - 2026-11-27
 
 ### Added

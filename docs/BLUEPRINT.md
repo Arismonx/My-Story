@@ -98,4 +98,5 @@ Ideas are also tracked as GitHub issues labelled `enhancement`.
 | 2026-11-26 | Last write wins by `updatedAt`, enforced by a server trigger; pull cursor is server `synced_at` | One user on a few devices rarely edits the same note at once; server time avoids missed rows from skewed device clocks |
 | 2026-11-26 | Deletes are tombstones with title/content cleared | A hard delete cannot reach other devices; clearing the text keeps deleted content off the server |
 | 2026-11-26 | Email magic link auth, `@supabase/supabase-js` as the first runtime dependency | Works from a static site, no passwords to manage |
+| 2026-12-03 | Build-time config is trimmed; auth errors (send-link and `#error=` from the magic link) are mapped to specific Thai messages in `lib/supabase.ts` and the raw error is logged | A pasted CI variable with a trailing newline broke sign-in behind one generic message, hiding the cause from users and maintainers (#5) |
 | 2026-11-08 | Documentation in English; bugs and feature requests tracked as GitHub issues (replaces `docs/BUGS.md`) | Open the project to outside contributors |
