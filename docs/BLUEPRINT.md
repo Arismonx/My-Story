@@ -1,7 +1,7 @@
 # My Story – App Blueprint
 
 > The foundation document for the app. Read it before designing or adding any feature, and update it whenever what it describes changes.
-> Last updated: 2026-11-27 · App version: 0.6.0
+> Last updated: 2027-01-01 · App version: 0.6.1
 
 ## 1. What this app is
 A personal journal for daily stories that works on desktop and mobile. Data stays on the user's device and can always be exported as a text file.
